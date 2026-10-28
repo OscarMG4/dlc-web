@@ -41,3 +41,35 @@ export function panelUrl(path: "/registro/" | "/login/", referral?: string | nul
   const url = `${partnersConfig.panelUrl}${path}`;
   return referral ? `${url}?${partnersConfig.referralParam}=${referral}` : url;
 }
+
+export type ReferralSponsor = { name: string; whatsapp: string };
+
+/** El código de la URL manda; si no hay, el que quedó guardado en la cookie. */
+export function currentReferral(): string | null {
+  const params = new URLSearchParams(window.location.search);
+  return normalizeReferralCode(params.get(partnersConfig.referralParam)) ?? readStoredReferral();
+}
+
+/** Nombre y WhatsApp del socio dueño del código, o `null` si no es vigente. */
+export async function fetchReferralSponsor(code: string): Promise<ReferralSponsor | null> {
+  try {
+    const response = await fetch(`${partnersConfig.apiUrl}/referrals/${code}/validate`, {
+      headers: { Accept: "application/json" },
+    });
+    if (!response.ok) return null;
+
+    const { data } = await response.json();
+    const whatsapp = String(data?.sponsor?.whatsapp ?? "").replace(/\D/g, "");
+    if (whatsapp.length < 8) return null;
+
+    return { name: String(data.sponsor.full_name ?? ""), whatsapp };
+  } catch {
+    return null;
+  }
+}
+
+/** 51976330336 → +51 976 330 336 */
+export function formatWhatsApp(number: string): string {
+  const match = /^51(\d{3})(\d{3})(\d{3})$/.exec(number);
+  return match ? `+51 ${match[1]} ${match[2]} ${match[3]}` : `+${number}`;
+}

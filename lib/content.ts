@@ -64,8 +64,8 @@ export const whatsappQuickQuestions = [
   },
 ] as const;
 
-export function buildWhatsAppUrl(message: string) {
-  return `https://wa.me/${company.whatsappNumber}?text=${encodeURIComponent(message.trim())}`;
+export function buildWhatsAppUrl(message: string, number: string = company.whatsappNumber) {
+  return `https://wa.me/${number}?text=${encodeURIComponent(message.trim())}`;
 }
 
 export const whatsappUrl = buildWhatsAppUrl(company.whatsappMessage);

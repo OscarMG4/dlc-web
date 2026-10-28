@@ -19,13 +19,30 @@ import {
   whatsappLeadBubble,
   whatsappQuickQuestions,
 } from "@/lib/content";
+import { currentReferral, fetchReferralSponsor, formatWhatsApp } from "@/lib/partners";
 import { cn } from "@/lib/utils";
 import Image from "next/image";
+
+/** A quién le escribe el visitante: la empresa o el socio que compartió el link. */
+type WhatsAppContact = {
+  number: string;
+  display: string;
+  name: string;
+  isPartner: boolean;
+};
+
+const companyContact: WhatsAppContact = {
+  number: company.whatsappNumber,
+  display: company.whatsappDisplay,
+  name: company.name,
+  isPartner: false,
+};
 
 type WhatsAppContextValue = {
   openPicker: () => void;
   closePicker: () => void;
   isOpen: boolean;
+  contact: WhatsAppContact;
 };
 
 const WhatsAppContext = createContext<WhatsAppContextValue | null>(null);
@@ -38,13 +55,35 @@ function useWhatsAppPicker() {
   return context;
 }
 
-function openWhatsApp(message: string) {
-  window.open(buildWhatsAppUrl(message), "_blank", "noopener,noreferrer");
+function openWhatsApp(message: string, number: string) {
+  window.open(buildWhatsAppUrl(message, number), "_blank", "noopener,noreferrer");
 }
 
 export function WhatsAppProvider({ children }: { children: ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
+  const [contact, setContact] = useState(companyContact);
   const shouldReduceMotion = useReducedMotion();
+
+  // Con un link de referido (?ref= o la cookie que dejó), atiende el socio dueño del link.
+  useEffect(() => {
+    const code = currentReferral();
+    if (!code) return;
+
+    let cancelled = false;
+    fetchReferralSponsor(code).then((sponsor) => {
+      if (cancelled || !sponsor) return;
+      setContact({
+        number: sponsor.whatsapp,
+        display: formatWhatsApp(sponsor.whatsapp),
+        name: sponsor.name || company.name,
+        isPartner: true,
+      });
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const closePicker = useCallback(() => setIsOpen(false), []);
 
@@ -67,12 +106,12 @@ export function WhatsAppProvider({ children }: { children: ReactNode }) {
   }, [closePicker, isOpen]);
 
   const sendPreset = (message: string) => {
-    openWhatsApp(message);
+    openWhatsApp(message, contact.number);
     closePicker();
   };
 
   return (
-    <WhatsAppContext.Provider value={{ openPicker, closePicker, isOpen }}>
+    <WhatsAppContext.Provider value={{ openPicker, closePicker, isOpen, contact }}>
       {children}
 
       <AnimatePresence>
@@ -116,7 +155,9 @@ export function WhatsAppProvider({ children }: { children: ReactNode }) {
                       Escríbenos por WhatsApp
                     </h2>
                     <p className="mt-1 text-sm text-ink-500">
-                      Coordina tu visita con un asesor.
+                      {contact.isPartner
+                        ? `Coordina tu visita con ${contact.name}, asesor de ${company.name}.`
+                        : "Coordina tu visita con un asesor."}
                     </p>
                   </div>
                 </div>
@@ -153,7 +194,7 @@ export function WhatsAppProvider({ children }: { children: ReactNode }) {
               </div>
 
               <p className="border-t border-ink/8 px-6 py-3 text-center text-[11px] text-ink-300">
-                Te atiende {company.name} · {company.whatsappDisplay}
+                Te atiende {contact.name} · {contact.display}
               </p>
             </motion.div>
           </motion.div>
@@ -210,7 +251,7 @@ export function WhatsAppFab({
   suppressBubble = false,
   children,
 }: WhatsAppFabProps) {
-  const { openPicker, isOpen } = useWhatsAppPicker();
+  const { openPicker, isOpen, contact } = useWhatsAppPicker();
   const shouldReduceMotion = useReducedMotion();
   const [showBubble, setShowBubble] = useState(false);
   const [isTyping, setIsTyping] = useState(true);
@@ -292,7 +333,7 @@ export function WhatsAppFab({
             </div>
             <div className="min-w-0 text-white">
               <p className="truncate font-display text-[13px] font-semibold leading-tight">
-                {whatsappLeadBubble.title}
+                {contact.isPartner ? contact.name : whatsappLeadBubble.title}
               </p>
               <p className="truncate text-[11px] font-medium leading-tight text-white/75">
                 {isTyping
