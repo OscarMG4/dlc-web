@@ -333,7 +333,7 @@ export const project = {
     "En Capote, bajo la sombra de los algarrobos, nace un hogar para criar, celebrar y quedarse. Terrenos desde 500 m² para casas de campo, con calles arborizadas y espacios para compartir.",
   logo: "/brand/algarrobo-horizontal-white.png",
   cover: "/projects/algarrobo/vista-aerea.webp",
-  plan: "/projects/algarrobo/plano-lotes.webp",
+  plan: "/projects/algarrobo/plano-lotes-2026-12.webp",
   planAlt:
     "Plano maestro de Finca Algarrobo con lotes, amenidades y leyenda de disponibilidad",
   highlights: [
